@@ -62,7 +62,7 @@ The workflow also creates SHA-256 checksums and uses a versioned
 `RELEASE_NOTES_<tag>.md` file when one is present.
 
 See [`README_RELEASES.md`](README_RELEASES.md), [`docs/CI.md`](docs/CI.md),
-the [0.8.0 release notes](RELEASE_NOTES_v0.8.0.md), the
+the [0.8.1 release notes](RELEASE_NOTES_v0.8.1.md), the
 [`CLI guide`](docs/CLI.md).
 
 ## Architecture

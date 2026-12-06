@@ -500,7 +500,7 @@ void VbanProvider::run()
                 // emit status from a separate socket. Validate the peer IP and
                 // optional response stream; do not assume its source UDP port.
                 if (sender != host) continue;
-                auto decoded = vban::decodeText(bytes, size);
+                auto decoded = vban::decodeMatrixReply(bytes, size);
                 if (!decoded || (config.vbanReceiveStream.isNotEmpty() && decoded->stream != config.vbanReceiveStream)) continue;
                 const juce::ScopedLock sl(lock); accept(*decoded);
             }

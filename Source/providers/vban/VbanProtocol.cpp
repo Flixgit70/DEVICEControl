@@ -48,6 +48,29 @@ std::optional<TextPacket> decodeText(const void* data, int bytes)
     return result;
 }
 
+std::optional<TextPacket> decodeMatrixReply(const void* data, int bytes)
+{
+    // Matrix returns VBAN-TEXT command results inside a VBAN-SERVICE packet:
+    // protocol SERVICE (0x60), function REPLY (0x80), service REQUESTREPLY (2),
+    // stream name "Request Reply". This is distinct from an incoming TEXT packet.
+    if (!data || bytes <= headerSize || bytes > headerSize + 1436) return {};
+    const auto* p = static_cast<const std::uint8_t*>(data);
+    if (std::memcmp(p, "VBAN", 4) != 0 || p[4] != 0x60 || p[5] != 0x80
+        || p[6] != 0x02 || p[7] != 0) return {};
+    int nameLength = 0;
+    while (nameLength < 16 && p[8 + nameLength] != 0) ++nameLength;
+    const auto stream = juce::String::fromUTF8(reinterpret_cast<const char*>(p + 8), nameLength);
+    if (stream != "Request Reply") return {};
+    auto size = bytes - headerSize;
+    if (p[bytes - 1] == 0) --size;
+    const auto* payload = reinterpret_cast<const char*>(p + headerSize);
+    if (size == 0 || std::memchr(payload, 0, static_cast<size_t>(size))
+        || !juce::CharPointer_UTF8::isValidString(payload, size)) return {};
+    TextPacket result { stream, juce::String::fromUTF8(payload, size), 0 };
+    for (int i = 0; i < 4; ++i) result.frame |= static_cast<std::uint32_t>(p[24 + i]) << (8 * i);
+    return result;
+}
+
 juce::String canonicalAddress(const juce::String& input)
 {
     return input.removeCharacters(" \t\r\n").toLowerCase();

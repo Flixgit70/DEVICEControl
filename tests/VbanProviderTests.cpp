@@ -1,6 +1,7 @@
 #include <JuceHeader.h>
 #include "providers/vban/VbanProtocol.h"
 #include "providers/vban/VbanProvider.h"
+#include <cstring>
 #include <iostream>
 
 namespace
@@ -28,6 +29,21 @@ void testCodec()
     auto corrupted = packet; static_cast<unsigned char*>(corrupted.getData())[0] = 'X';
     expect(!er::vban::decodeText(corrupted.getData(), static_cast<int>(corrupted.getSize())),
            "Invalid VBAN signature must be rejected");
+
+    const char* replyText = "Command.Version = \"Matrix\";";
+    juce::MemoryBlock reply(er::vban::headerSize + static_cast<int>(std::strlen(replyText)), true);
+    auto* replyBytes = static_cast<unsigned char*>(reply.getData());
+    std::memcpy(replyBytes, "VBAN", 4);
+    replyBytes[4] = 0x60; replyBytes[5] = 0x80; replyBytes[6] = 0x02;
+    std::memcpy(replyBytes + 8, "Request Reply", 13);
+    replyBytes[24] = 0x78; replyBytes[25] = 0x56; replyBytes[26] = 0x34; replyBytes[27] = 0x12;
+    std::memcpy(replyBytes + er::vban::headerSize, replyText, std::strlen(replyText));
+    auto decodedReply = er::vban::decodeMatrixReply(reply.getData(), static_cast<int>(reply.getSize()));
+    expect(decodedReply && decodedReply->stream == "Request Reply"
+           && decodedReply->text == replyText && decodedReply->frame == 0x12345678,
+           "Matrix SERVICE Request Reply packet must decode as a UTF-8 status message");
+    expect(!er::vban::decodeText(reply.getData(), static_cast<int>(reply.getSize())),
+           "Matrix SERVICE reply must not be mistaken for an incoming TEXT packet");
 }
 
 void testParserAndValues()
@@ -82,7 +98,13 @@ void testLoopbackProvider()
             versionReplySent = true;
         }
         if (response.isEmpty()) continue;
-        auto reply = er::vban::encodeText("Status1", response, request->frame);
+        juce::MemoryBlock reply(er::vban::headerSize + response.getNumBytesAsUTF8(), true);
+        auto* replyBytes = static_cast<unsigned char*>(reply.getData());
+        std::memcpy(replyBytes, "VBAN", 4);
+        replyBytes[4] = 0x60; replyBytes[5] = 0x80; replyBytes[6] = 0x02;
+        std::memcpy(replyBytes + 8, "Request Reply", 13);
+        for (int i = 0; i < 4; ++i) replyBytes[24 + i] = static_cast<unsigned char>(request->frame >> (8 * i));
+        std::memcpy(replyBytes + er::vban::headerSize, response.toRawUTF8(), response.getNumBytesAsUTF8());
         matrix.write(sender, senderPort, reply.getData(), static_cast<int>(reply.getSize()));
         if (coconutSlotReplySent && versionReplySent) break;
     }

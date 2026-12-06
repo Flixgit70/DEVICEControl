@@ -8,7 +8,7 @@ Configure the Matrix IP address, destination UDP port (6980 by default), outgoin
 
 A TCP-only tunnel cannot carry VBAN-TEXT packets. Use direct UDP or a tunnel that explicitly transports UDP datagrams.
 
-In Matrix, VBAN must be enabled and the incoming TEXT/Command stream must accept the configured stream name. The provider sends to the configured Matrix address and waits for a valid reply before reporting the connection as confirmed. Replies must come from the configured Matrix address. The incoming stream field can restrict replies by stream name; when blank, it accepts any VBAN-TEXT reply stream from that address. The VBAN protocol does not specify the UDP source port used for Matrix status replies.
+In Matrix, VBAN must be enabled and the incoming TEXT/Command stream must accept the configured stream name. The provider sends to the configured Matrix address and waits for a valid reply before reporting the connection as confirmed. Matrix returns command results as VBAN-SERVICE packets on the stream `Request Reply`, not as VBAN-TEXT packets. Replies must come from the configured Matrix address. The optional reply-stream setting can be set to `Request Reply`; when blank, the provider accepts the Matrix reply stream automatically. The VBAN protocol does not specify the UDP source port used for Matrix status replies.
 
 ## Discovery and controls
 

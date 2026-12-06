@@ -2,16 +2,16 @@
 
 ## Current release candidate
 
-- Version: `0.8.0`
-- Tag: `v0.8.0`
-- Release notes: [`RELEASE_NOTES_v0.8.0.md`](RELEASE_NOTES_v0.8.0.md)
+- Version: `0.8.1`
+- Tag: `v0.8.1`
+- Release notes: [`RELEASE_NOTES_v0.8.1.md`](RELEASE_NOTES_v0.8.1.md)
 
 The version in `CMakeLists.txt` is authoritative. The release workflow checks
 that a pushed tag matches it before building.
 
 ## Prepare and verify locally
 
-The `v0.8.0` GitHub Release is configured to publish a **Windows x64** package
+The `v0.8.1` GitHub Release is configured to publish a **Windows x64** package
 only. The regular CI workflow remains responsible for cross-platform checks.
 
 ```bash
@@ -27,18 +27,19 @@ outputs.
 
 ## Publish through GitHub Actions
 
-After the release commit is on `main`, create and push the matching tag:
+After the release commit is on `feature/vban-provider`, push the branch and
+create and push the matching tag:
 
 ```bash
-git tag -a v0.8.0 -m "DEVICEControl 0.8.0"
-git push origin main
-git push origin v0.8.0
+git push -u origin feature/vban-provider
+git tag -a v0.8.1 -m "DEVICEControl 0.8.1"
+git push origin v0.8.1
 ```
 
 Pushing the tag starts `.github/workflows/release.yml`. It verifies the version,
 builds and tests Windows x64, packages the GUI and CLI, calculates SHA-256
-checksums, and creates the GitHub Release. For `v0.8.0`, the workflow uses
-`RELEASE_NOTES_v0.8.0.md`; other tags use GitHub-generated notes unless a
+checksums, and creates the GitHub Release. For `v0.8.1`, the workflow uses
+`RELEASE_NOTES_v0.8.1.md`; other tags use GitHub-generated notes unless a
 matching versioned notes file is added.
 
 The resulting release includes ZIP packages and `SHA256SUMS.txt`. Build
