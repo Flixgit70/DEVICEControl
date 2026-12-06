@@ -71,7 +71,13 @@ std::vector<ProviderConfig> AppSettingsService::loadProviderConfigs()
                 if (c.driver.isEmpty()) c.driver = "ember";
                 c.host = o->getProperty("host").toString();
                 c.port = (int) o->getProperty("port");
-                if (c.port <= 0) c.port = 9000;
+                if (c.port <= 0) c.port = c.driver == "vban" ? 6980 : 9000;
+                c.vbanSendStream = o->hasProperty("vbanSendStream") ? o->getProperty("vbanSendStream").toString() : juce::String("Command1");
+                c.vbanReceiveStream = o->getProperty("vbanReceiveStream").toString();
+                c.vbanLocalPort = o->hasProperty("vbanLocalPort")
+                    ? juce::jlimit(0, 65535, (int) o->getProperty("vbanLocalPort"))
+                    : 0;
+                c.vbanMetering = (bool) o->getProperty("vbanMetering");
                 c.enabled = o->hasProperty("enabled") ? (bool) o->getProperty("enabled") : true;
                 c.autoConnect = o->hasProperty("autoConnect") ? (bool) o->getProperty("autoConnect") : false;
                 configs.push_back(std::move(c));
@@ -102,6 +108,10 @@ void AppSettingsService::saveProviderConfigs(const std::vector<ProviderConfig>& 
             o->setProperty("port", cfg.port);
             o->setProperty("enabled", cfg.enabled);
             o->setProperty("autoConnect", cfg.autoConnect);
+            o->setProperty("vbanSendStream", cfg.vbanSendStream);
+            o->setProperty("vbanReceiveStream", cfg.vbanReceiveStream);
+            o->setProperty("vbanLocalPort", cfg.vbanLocalPort);
+            o->setProperty("vbanMetering", cfg.vbanMetering);
             array.add(juce::var(o.release()));
         }
         settings->setValue("providersJson", juce::JSON::toString(juce::var(array), false));

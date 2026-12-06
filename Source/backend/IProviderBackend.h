@@ -32,6 +32,7 @@ public:
                                      bool connect) = 0;
 
     virtual bool isConnected() const noexcept = 0;
+    virtual bool isActive() const noexcept { return isConnected(); }
     virtual bool isScanning() const noexcept = 0;
     virtual juce::String statusText() const = 0;
     virtual int discoveredParameterCount() const = 0;

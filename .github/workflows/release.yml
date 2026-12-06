@@ -41,32 +41,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: macOS Apple Silicon
-            os: macos-15
-            preset: macos-release
-            artifact_dir: build/macos-release/DEVICEControl_artefacts
-            package_name: macOS_arm64
-            cmake_extra_args: ""
-
           - name: Windows x64
             os: windows-2022
             preset: windows-release
             artifact_dir: build/windows-release/DEVICEControl_artefacts
             package_name: Windows_x64
-            cmake_extra_args: ""
-
-          - name: Linux x64
-            os: ubuntu-24.04
-            preset: linux-release
-            artifact_dir: build/linux-release/DEVICEControl_artefacts
-            package_name: Linux_x64
-            cmake_extra_args: ""
-
-          - name: Linux ARM64
-            os: ubuntu-24.04-arm
-            preset: linux-release
-            artifact_dir: build/linux-release/DEVICEControl_artefacts
-            package_name: Linux_arm64
             cmake_extra_args: ""
 
     steps:

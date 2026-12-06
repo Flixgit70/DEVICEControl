@@ -2,20 +2,23 @@
 
 ## Current release candidate
 
-- Version: `0.7.18`
-- Tag: `v0.7.18`
-- Release notes: [`RELEASE_NOTES_v0.7.18.md`](RELEASE_NOTES_v0.7.18.md)
+- Version: `0.8.0`
+- Tag: `v0.8.0`
+- Release notes: [`RELEASE_NOTES_v0.8.0.md`](RELEASE_NOTES_v0.8.0.md)
 
 The version in `CMakeLists.txt` is authoritative. The release workflow checks
 that a pushed tag matches it before building.
 
 ## Prepare and verify locally
 
+The `v0.8.0` GitHub Release is configured to publish a **Windows x64** package
+only. The regular CI workflow remains responsible for cross-platform checks.
+
 ```bash
 git status --short
-cmake --preset macos-release
-cmake --build --preset macos-release --parallel
-ctest --preset macos-release --output-on-failure
+cmake --preset windows-release
+cmake --build --preset windows-release --parallel
+ctest --preset windows-release --output-on-failure
 ```
 
 Review the changes and stage only project files intended for the release. Do not
@@ -27,16 +30,15 @@ outputs.
 After the release commit is on `main`, create and push the matching tag:
 
 ```bash
-git tag -a v0.7.18 -m "DEVICEControl 0.7.18"
+git tag -a v0.8.0 -m "DEVICEControl 0.8.0"
 git push origin main
-git push origin v0.7.18
+git push origin v0.8.0
 ```
 
 Pushing the tag starts `.github/workflows/release.yml`. It verifies the version,
-builds and tests the release on macOS ARM64, Windows x64, Linux x64 and
-Linux ARM64, packages the GUI and CLI, calculates SHA-256
-checksums, and creates the GitHub Release. For `v0.7.18`, the workflow uses
-`RELEASE_NOTES_v0.7.18.md`; other tags use GitHub-generated notes unless a
+builds and tests Windows x64, packages the GUI and CLI, calculates SHA-256
+checksums, and creates the GitHub Release. For `v0.8.0`, the workflow uses
+`RELEASE_NOTES_v0.8.0.md`; other tags use GitHub-generated notes unless a
 matching versioned notes file is added.
 
 The resulting release includes ZIP packages and `SHA256SUMS.txt`. Build
@@ -47,8 +49,8 @@ artifacts belong on the GitHub Release, not in the source repository.
 - Confirm the intended release commit is on `main`.
 - Confirm the tag version matches `CMakeLists.txt`.
 - Review the versioned release notes.
-- Check the GitHub Actions run for all four build targets and both test suites.
-- Confirm the GitHub Release contains each ZIP and `SHA256SUMS.txt`.
+- Check the GitHub Actions Windows x64 build and test run.
+- Confirm the GitHub Release contains the Windows ZIP and `SHA256SUMS.txt`.
 
 The workflow publishes automatically when the tag is pushed. Do not push the
 tag until the release commit and notes have been reviewed.

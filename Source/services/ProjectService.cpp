@@ -100,7 +100,7 @@ bool ProjectService::save(const juce::File& file, const PageSet& pages,
                           const std::vector<ProviderConfig>& providers, juce::String& error)
 {
     auto root = std::make_unique<juce::DynamicObject>();
-    root->setProperty("formatVersion", 10);
+    root->setProperty("formatVersion", 11);
     root->setProperty("mappingIdentityMode",
                        pages.mappingIdentityMode() == MappingIdentityMode::fullNamePath
                            ? juce::String("full_name_path") : juce::String("path_address"));
@@ -116,6 +116,10 @@ bool ProjectService::save(const juce::File& file, const PageSet& pages,
         po->setProperty("port", provider.port);
         po->setProperty("enabled", provider.enabled);
         po->setProperty("autoConnect", provider.autoConnect);
+        po->setProperty("vbanSendStream", provider.vbanSendStream);
+        po->setProperty("vbanReceiveStream", provider.vbanReceiveStream);
+        po->setProperty("vbanLocalPort", provider.vbanLocalPort);
+        po->setProperty("vbanMetering", provider.vbanMetering);
         providerVars.add(juce::var(po.release()));
     }
     root->setProperty("providers", providerVars);
@@ -209,7 +213,13 @@ bool ProjectService::load(const juce::File& file, PageSet& pages,
             if (c.driver.isEmpty()) c.driver = "ember";
             c.host = po->getProperty("host").toString();
             c.port = (int) po->getProperty("port");
-            if (c.port <= 0) c.port = 9000;
+            if (c.port <= 0) c.port = c.driver == "vban" ? 6980 : 9000;
+            c.vbanSendStream = po->hasProperty("vbanSendStream") ? po->getProperty("vbanSendStream").toString() : juce::String("Command1");
+            c.vbanReceiveStream = po->getProperty("vbanReceiveStream").toString();
+            c.vbanLocalPort = po->hasProperty("vbanLocalPort")
+                ? juce::jlimit(0, 65535, (int) po->getProperty("vbanLocalPort"))
+                : 0;
+            c.vbanMetering = (bool) po->getProperty("vbanMetering");
             c.enabled = po->hasProperty("enabled") ? (bool) po->getProperty("enabled") : true;
             c.autoConnect = po->hasProperty("autoConnect") ? (bool) po->getProperty("autoConnect") : false;
             providers.push_back(std::move(c));

@@ -62,7 +62,7 @@ The workflow also creates SHA-256 checksums and uses a versioned
 `RELEASE_NOTES_<tag>.md` file when one is present.
 
 See [`README_RELEASES.md`](README_RELEASES.md), [`docs/CI.md`](docs/CI.md),
-the [0.7.18 release notes](RELEASE_NOTES_v0.7.18.md) and the
+the [0.8.0 release notes](RELEASE_NOTES_v0.8.0.md), the
 [`CLI guide`](docs/CLI.md).
 
 ## Architecture
@@ -71,6 +71,7 @@ the [0.7.18 release notes](RELEASE_NOTES_v0.7.18.md) and the
 - `ProviderManager` owns/routes configured providers.
 - `ProviderFactory` selects concrete provider implementations.
 - `providers/ember/EmberProvider` adapts the Ember client.
+- `providers/vban/VbanProvider` adapts VB-Audio Matrix over VBAN-TEXT.
 - `ControlTreeModel` / `ControlTreeBrowser` are protocol-neutral.
 - Matrix and meter functionality remains inside the protocol-neutral UI/model
   layers and uses provider-qualified paths.

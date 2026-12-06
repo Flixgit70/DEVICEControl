@@ -58,8 +58,13 @@ ProviderConfigPanel::ProviderConfigPanel(ProviderManager& managerToUse) : manage
     h.addColumn("Use", enabledColumn, 52, 44, 80, juce::TableHeaderComponent::notSortable);
     h.addColumn("Auto", autoColumn, 56, 46, 80, juce::TableHeaderComponent::notSortable);
     h.addColumn("Name", nameColumn, 170, 90, -1, juce::TableHeaderComponent::notSortable);
+    h.addColumn("Protocol", driverColumn, 100, 84, 120, juce::TableHeaderComponent::notSortable);
     h.addColumn("Host / IP", hostColumn, 220, 120, -1, juce::TableHeaderComponent::notSortable);
     h.addColumn("Port", portColumn, 76, 60, 120, juce::TableHeaderComponent::notSortable);
+    h.addColumn("VBAN send", sendStreamColumn, 125, 100, 160, juce::TableHeaderComponent::notSortable);
+    h.addColumn("VBAN reply (blank = any)", receiveStreamColumn, 190, 145, 250, juce::TableHeaderComponent::notSortable);
+    h.addColumn("Reply port (0 = automatic)", localPortColumn, 180, 125, 220, juce::TableHeaderComponent::notSortable);
+    h.addColumn("Meters", meteringColumn, 70, 60, 100, juce::TableHeaderComponent::notSortable);
     h.addColumn("Status", statusColumn, 220, 120, -1, juce::TableHeaderComponent::notSortable);
     h.addColumn("Connection", actionColumn, 105, 90, 140, juce::TableHeaderComponent::notSortable);
     h.addColumn("", removeColumn, 74, 64, 90, juce::TableHeaderComponent::notSortable);
@@ -195,13 +200,39 @@ juce::Component* ProviderConfigPanel::refreshComponentForCell(int rowNumber, int
         return c;
     }
 
-    if (columnId == nameColumn || columnId == portColumn)
+    if (columnId == driverColumn)
+    {
+        auto* c = dynamic_cast<juce::ComboBox*>(existing);
+        if (!c) { delete existing; c = new juce::ComboBox(); c->addItem("Ember+", 1); c->addItem("VBAN-TEXT", 2); }
+        c->setSelectedId(row->driver.equalsIgnoreCase("vban") ? 2 : 1, juce::dontSendNotification);
+        c->onChange = [this, id, c]
+        {
+            auto configs = manager.providerConfigs();
+            for (auto& cfg : configs) if (cfg.id == id)
+            {
+                const bool toVban = c->getSelectedId() == 2;
+                const bool wasVban = cfg.driver.equalsIgnoreCase("vban");
+                cfg.driver = toVban ? "vban" : "ember";
+                if (toVban && !wasVban && cfg.port == 9000) cfg.port = 6980;
+                if (!toVban && wasVban && cfg.port == 6980) cfg.port = 9000;
+                commitConfig(cfg); break;
+            }
+        };
+        return c;
+    }
+
+    if (columnId == nameColumn || columnId == portColumn || columnId == sendStreamColumn
+        || columnId == receiveStreamColumn || columnId == localPortColumn)
     {
         auto* c = dynamic_cast<TextEditorCell*>(existing);
         if (!c) { delete existing; c = new TextEditorCell(); }
-        if (columnId == portColumn) c->setInputRestrictions(5, "0123456789");
+        if (columnId == portColumn || columnId == localPortColumn) c->setInputRestrictions(5, "0123456789");
         else c->setInputRestrictions(0);
-        const auto text = columnId == nameColumn ? row->name : juce::String(row->port);
+        const auto text = columnId == nameColumn ? row->name
+            : columnId == portColumn ? juce::String(row->port)
+            : columnId == sendStreamColumn ? row->vbanSendStream
+            : columnId == receiveStreamColumn ? row->vbanReceiveStream
+            : juce::String(row->vbanLocalPort);
         if (c->getText() != text) c->setText(text, false);
         c->committed = [this, id, columnId] (const juce::String& value)
         {
@@ -209,10 +240,26 @@ juce::Component* ProviderConfigPanel::refreshComponentForCell(int rowNumber, int
             for (auto& cfg : currentRows) if (cfg.id == id)
             {
                 if (columnId == nameColumn) cfg.name = value.isNotEmpty() ? value : "Provider";
-                else cfg.port = juce::jmax(1, value.getIntValue());
+                else if (columnId == portColumn) cfg.port = juce::jmax(1, value.getIntValue());
+                else if (columnId == sendStreamColumn) cfg.vbanSendStream = value;
+                else if (columnId == receiveStreamColumn) cfg.vbanReceiveStream = value;
+                else cfg.vbanLocalPort = juce::jlimit(0, 65535, value.getIntValue());
                 commitConfig(cfg);
                 break;
             }
+        };
+        return c;
+    }
+
+    if (columnId == meteringColumn)
+    {
+        auto* c = dynamic_cast<ToggleEditor*>(existing);
+        if (!c) { delete existing; c = new ToggleEditor(); }
+        c->setToggleState(row->vbanMetering, juce::dontSendNotification);
+        c->changed = [this, id] (bool enabled)
+        {
+            auto configs = manager.providerConfigs();
+            for (auto& cfg : configs) if (cfg.id == id) { cfg.vbanMetering = enabled; commitConfig(cfg); break; }
         };
         return c;
     }
@@ -242,11 +289,11 @@ juce::Component* ProviderConfigPanel::refreshComponentForCell(int rowNumber, int
     {
         auto* c = dynamic_cast<ActionButton*>(existing);
         if (!c) { delete existing; c = new ActionButton(); }
-        const bool connected = manager.isProviderConnected(id);
+        const bool connected = manager.isProviderActive(id);
         c->setButtonText(connected ? "Disconnect" : "Connect");
         c->onClick = [this, id]
         {
-            if (manager.isProviderConnected(id)) manager.disconnectProvider(id);
+            if (manager.isProviderActive(id)) manager.disconnectProvider(id);
             else if (manager.connectProvider(id))
             {
                 const auto configs = manager.providerConfigs();

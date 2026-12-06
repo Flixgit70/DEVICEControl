@@ -11,6 +11,12 @@ struct ProviderConfig
     juce::String driver { "ember" };
     juce::String host;
     int port = 9000;
+    // VBAN-TEXT endpoint settings. Matrix listens on 6980. The client uses an
+    // ephemeral local reply port so it can share a host with Matrix.
+    juce::String vbanSendStream { "Command1" };
+    juce::String vbanReceiveStream;
+    int vbanLocalPort = 0;
+    bool vbanMetering = false;
     bool enabled = true;
     bool autoConnect = false;
 
@@ -24,6 +30,14 @@ struct ProviderConfig
         c.driver = "ember";
         c.host = initialHost;
         c.port = initialPort > 0 ? initialPort : 9000;
+        return c;
+    }
+
+    static ProviderConfig createVbanDefault(const juce::String& displayName = "VB-Audio Matrix",
+                                            const juce::String& initialHost = "127.0.0.1")
+    {
+        auto c = createDefault(displayName, initialHost, 6980);
+        c.driver = "vban";
         return c;
     }
 };

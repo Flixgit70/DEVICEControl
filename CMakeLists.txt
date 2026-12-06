@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(DEVICEControl VERSION 0.7.18 LANGUAGES C CXX)
+project(DEVICEControl VERSION 0.8.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -208,4 +208,26 @@ if(BUILD_TESTING)
     add_test(NAME DEVICEControl.EmberSdkContract
              COMMAND DEVICEControlEmberSdkContractTests)
     set_tests_properties(DEVICEControl.EmberSdkContract PROPERTIES TIMEOUT 30)
+
+    juce_add_console_app(DEVICEControlVbanTests
+        PRODUCT_NAME "DEVICEControl VBAN-TEXT Tests"
+    )
+    juce_generate_juce_header(DEVICEControlVbanTests)
+    target_sources(DEVICEControlVbanTests PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/VbanProviderTests.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/Source/providers/vban/VbanProtocol.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/Source/providers/vban/VbanProvider.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/Source/model/ControlTreeModel.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/Source/model/ParameterStore.cpp"
+    )
+    target_include_directories(DEVICEControlVbanTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Source")
+    target_compile_definitions(DEVICEControlVbanTests PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
+    target_link_libraries(DEVICEControlVbanTests PRIVATE juce::juce_core juce::juce_data_structures)
+    if(MSVC)
+        target_compile_options(DEVICEControlVbanTests PRIVATE /W4 /permissive-)
+    else()
+        target_compile_options(DEVICEControlVbanTests PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+    add_test(NAME DEVICEControl.VbanProviderProtocolAndLoopback COMMAND DEVICEControlVbanTests)
+    set_tests_properties(DEVICEControl.VbanProviderProtocolAndLoopback PROPERTIES TIMEOUT 30)
 endif()

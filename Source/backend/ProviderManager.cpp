@@ -36,7 +36,7 @@ void ProviderManager::setProviders(const std::vector<ProviderConfig>& configs)
         if (config.id.isEmpty()) config.id = juce::Uuid().toString();
         if (config.name.isEmpty()) config.name = "Provider " + juce::String((int) sessions.size() + 1);
         config.driver = ProviderFactory::normaliseDriver(config.driver);
-        if (config.port <= 0) config.port = 9000;
+        if (config.port <= 0) config.port = config.driver == "vban" ? 6980 : 9000;
 
         auto s = std::make_unique<Session>();
         s->config = std::move(config);
@@ -73,13 +73,18 @@ bool ProviderManager::updateProvider(const ProviderConfig& incoming)
     auto updated = incoming;
     if (updated.name.isEmpty()) updated.name = "Provider";
     updated.driver = ProviderFactory::normaliseDriver(updated.driver);
-    if (updated.port <= 0) updated.port = 9000;
+    if (updated.port <= 0) updated.port = updated.driver == "vban" ? 6980 : 9000;
 
     const bool endpointChanged = s->config.host != updated.host || s->config.port != updated.port;
     const bool enabledChanged = s->config.enabled != updated.enabled;
     const bool driverChanged = ProviderFactory::normaliseDriver(s->config.driver) != updated.driver;
 
-    if (s->backend && (endpointChanged || driverChanged || (enabledChanged && !updated.enabled)) && s->backend->isConnected())
+    const bool vbanSettingsChanged = s->config.vbanSendStream != updated.vbanSendStream
+                                  || s->config.vbanReceiveStream != updated.vbanReceiveStream
+                                  || s->config.vbanLocalPort != updated.vbanLocalPort
+                                  || s->config.vbanMetering != updated.vbanMetering;
+    if (s->backend && (endpointChanged || driverChanged || vbanSettingsChanged
+                       || (enabledChanged && !updated.enabled)) && s->backend->isActive())
         s->backend->disconnect();
 
     s->config = std::move(updated);
@@ -107,7 +112,7 @@ bool ProviderManager::connectProvider(const juce::String& providerId)
 {
     auto* s = findSession(providerId);
     if (!s || !s->backend || !s->config.enabled || s->config.host.trim().isEmpty()) return false;
-    if (s->backend->isConnected()) return true;
+    if (s->backend->isActive()) return true;
     return s->backend->connectTo(s->config.host.trim(), s->config.port > 0 ? s->config.port : 9000);
 }
 
@@ -123,7 +128,10 @@ int ProviderManager::connectEnabled(bool autoOnly)
     for (auto& s : sessions)
     {
         if (!s->backend || !s->config.enabled || (autoOnly && !s->config.autoConnect)) continue;
-        if (s->backend->isConnected()) ++alreadyConnected;
+        if (s->backend->isActive())
+        {
+            if (s->backend->isConnected()) ++alreadyConnected;
+        }
         else if (s->config.host.trim().isNotEmpty()) targets.push_back(s.get());
     }
 
@@ -199,6 +207,12 @@ bool ProviderManager::isProviderConnected(const juce::String& providerId) const
 {
     const auto* s = findSession(providerId);
     return s && s->backend && s->backend->isConnected();
+}
+
+bool ProviderManager::isProviderActive(const juce::String& providerId) const
+{
+    const auto* s = findSession(providerId);
+    return s && s->backend && s->backend->isActive();
 }
 
 bool ProviderManager::isScanning() const

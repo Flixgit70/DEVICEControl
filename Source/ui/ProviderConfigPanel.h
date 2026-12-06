@@ -20,7 +20,9 @@ public:
     void resized() override;
 
 private:
-    enum ColumnIds { enabledColumn = 1, autoColumn, nameColumn, hostColumn, portColumn, statusColumn, actionColumn, removeColumn };
+    enum ColumnIds { enabledColumn = 1, autoColumn, nameColumn, driverColumn, hostColumn, portColumn,
+                     sendStreamColumn, receiveStreamColumn, localPortColumn, meteringColumn,
+                     statusColumn, actionColumn, removeColumn };
 
     int getNumRows() override;
     void paintRowBackground(juce::Graphics&, int rowNumber, int width, int height, bool rowIsSelected) override;

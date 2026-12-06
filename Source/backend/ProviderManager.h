@@ -42,6 +42,7 @@ public:
 
     bool anyConnected() const;
     bool isProviderConnected(const juce::String& providerId) const;
+    bool isProviderActive(const juce::String& providerId) const;
     bool isScanning() const;
     int connectedCount() const;
     int enabledCount() const;

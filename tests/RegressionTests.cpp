@@ -406,7 +406,8 @@ void testProviderPathAndMultiProviderProject()
            "Provider subtree matching must never cross provider ids");
 
     er::ProviderConfig pa; pa.id = "provider-a"; pa.name = "Ravenna A"; pa.driver = "ember"; pa.host = "10.0.0.10"; pa.port = 9000; pa.enabled = true; pa.autoConnect = true;
-    er::ProviderConfig pb; pb.id = "provider-b"; pb.name = "Lawo"; pb.driver = "ember"; pb.host = "10.0.0.20"; pb.port = 9001; pb.enabled = true; pb.autoConnect = false;
+    er::ProviderConfig pb; pb.id = "provider-b"; pb.name = "Matrix"; pb.driver = "vban"; pb.host = "10.0.0.20"; pb.port = 6980; pb.enabled = true; pb.autoConnect = false;
+    pb.vbanSendStream = "Command1"; pb.vbanReceiveStream = "Status1"; pb.vbanLocalPort = 6981; pb.vbanMetering = true;
     er::PageSet pages;
     pages.pages()[0].controls.push_back({ a, "Ravenna A/Routing/Gain", er::ControlType::encoder, "Gain" });
     pages.pages()[0].controls.push_back({ b, "Lawo/Console/Gain", er::ControlType::encoder, "Gain" });
@@ -420,8 +421,12 @@ void testProviderPathAndMultiProviderProject()
     expect(providers.size() == 2, "Project file must round-trip every configured provider");
     if (providers.size() == 2)
     {
-        expect(providers[0].driver == "ember" && providers[1].driver == "ember",
+        expect(providers[0].driver == "ember" && providers[1].driver == "vban",
                "Project file must round-trip provider driver ids");
+        expect(providers[1].port == 6980 && providers[1].vbanSendStream == "Command1"
+               && providers[1].vbanReceiveStream == "Status1" && providers[1].vbanLocalPort == 6981
+               && providers[1].vbanMetering,
+               "Project file must round-trip VBAN endpoint and stream settings");
     }
     expect(loaded.pages()[0].controls.size() == 2, "Project file must round-trip controls from both providers");
     if (loaded.pages()[0].controls.size() == 2)
